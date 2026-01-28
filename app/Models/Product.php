@@ -10,16 +10,27 @@ class Product extends Model
 {
     use HasFactory, Searchable;
 
+    protected $casts = [
+        'price' => 'decimal:2',
+        'rating' => 'decimal:2',
+        'images' => 'array',
+        'tags' => 'array',
+    ];
+
     protected $fillable = [
         'name',
+        'barcode',
+        'thumbnail',
+        'images',
+        'category',
+        'brand',
+        'warrantyInformation',
+        'availabilityStatus',
+        'rating',
+        'tags',
         'price',
         'description',
         'quantity',
-        'barcode',
-        'thumbnail',
-        'category',
-        'brand',
-        'rating',
     ];
 
     public function toSearchableArray()
@@ -34,6 +45,30 @@ class Product extends Model
         ]);
     }
 
+    public function orderItems(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\OrderItem::class);
+    }
+
+    public function getImageUrlAttribute(): string
+    {
+        if ($this->thumbnail) {
+            return $this->thumbnail;
+        }
+
+        return 'https://dummyjson.com/image/400x200/282828?fontFamily=pacifico&text='.urlencode($this->name);
+    }
+
+    public function getIsActiveAttribute(): bool
+    {
+        return $this->availabilityStatus !== 'out of stock';
+    }
+
+    public function getStockAttribute(): int
+    {
+        return $this->quantity ?? 0;
+    }
+    
     protected static function booted()
     {
         static::saving(function (Product $product) {

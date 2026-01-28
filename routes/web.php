@@ -10,6 +10,7 @@ use App\Http\Controllers\gatePolicy\PostController;
 use App\Http\Controllers\HashController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Japanese\JapaneseController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PaymentGateway\SslCommerzPaymentController;
 use App\Http\Controllers\ProductController;
@@ -60,7 +61,21 @@ Route::middleware('auth')->group(function () {
     Route::post('/cancel', [SslCommerzPaymentController::class, 'cancel']);
 
     Route::post('/ipn', [SslCommerzPaymentController::class, 'ipn']);
+
+    // Payment result pages
+    Route::get('/payment/success', [SslCommerzPaymentController::class, 'paymentSuccessPage'])->name('payment.success');
+    Route::get('/payment/fail', [SslCommerzPaymentController::class, 'paymentFailPage'])->name('payment.fail');
+    Route::get('/payment/cancel', [SslCommerzPaymentController::class, 'paymentCancelPage'])->name('payment.cancel');
+
+    // Additional payment management routes
+    Route::get('/payment/status/{tran_id}', [SslCommerzPaymentController::class, 'checkTransactionStatus'])->name('payment.status');
+    Route::post('/payment/refund', [SslCommerzPaymentController::class, 'refundPayment'])->name('payment.refund');
     // SSLCOMMERZ END
+
+    // Order Management
+    Route::resource('orders', OrderController::class);
+    Route::get('/orders/search/products', [OrderController::class, 'searchProducts'])->name('orders.search.products');
+    Route::post('/orders/{order}/pay', [OrderController::class, 'payOrder'])->name('orders.pay');
 
     // API's
     Route::get('/web-api', [ApiController::class, 'apis'])->name('api.index');

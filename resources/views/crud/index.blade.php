@@ -19,6 +19,13 @@
                         </svg>
                         Products
                     </a>
+                    <a href="{{ route('orders.index') }}" 
+                       class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-purple-500 to-indigo-700 text-white font-medium rounded-lg hover:from-purple-600 hover:to-indigo-800 transition-all transform hover:scale-105 shadow-md">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V4a2 2 0 00-2-2H6zm1 2a1 1 0 000 2h6a1 1 0 100-2H7zm0 3a1 1 0 000 2h6a1 1 0 100-2H7zm0 3a1 1 0 000 2h2a1 1 0 100-2H7zm4 0a1 1 0 100 2h2a1 1 0 100-2h-2z" clip-rule="evenodd" />
+                        </svg>
+                        Orders
+                    </a>
                 </div>
                 <p class="text-gray-600 mt-1">Manage your Japanese vocabulary collection</p>
             </div>

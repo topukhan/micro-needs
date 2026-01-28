@@ -18,6 +18,8 @@ class SslCommerzNotification extends AbstractSslCommerz
 
     private $error;
 
+    public $sslc_data;
+
     /**
      * SslCommerzNotification constructor.
      */
@@ -464,5 +466,89 @@ class SslCommerzNotification extends AbstractSslCommerz
         $this->data['value_d'] = $info['value_d'] ?? null; // value_d [ string (255)	- Extra parameter to pass your meta data if it is needed. Not mandatory]
 
         return $this->data;
+    }
+
+    public function refundTransaction(array $refundData)
+    {
+        if (empty($refundData['tran_id']) || empty($refundData['refund_amount'])) {
+            $this->error = 'Transaction ID and refund amount are required';
+
+            return false;
+        }
+
+        $post_data = [
+            'store_id' => $this->getStoreId(),
+            'store_passwd' => $this->getStorePassword(),
+            'tran_id' => $refundData['tran_id'],
+            'bank_tran_id' => $refundData['bank_tran_id'] ?? '',
+            'refund_amount' => $refundData['refund_amount'],
+            'refund_remarks' => $refundData['refund_remarks'] ?? '',
+        ];
+
+        $requested_url = $this->config['apiDomain'].$this->config['apiUrl']['refund_payment'];
+
+        $handle = curl_init();
+        curl_setopt($handle, CURLOPT_URL, $requested_url);
+        curl_setopt($handle, CURLOPT_POST, 1);
+        curl_setopt($handle, CURLOPT_POSTFIELDS, http_build_query($post_data));
+        curl_setopt($handle, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($handle, CURLOPT_SSL_VERIFYPEER, $this->config['connect_from_localhost'] ? 0 : 1);
+        curl_setopt($handle, CURLOPT_SSL_VERIFYHOST, $this->config['connect_from_localhost'] ? 0 : 2);
+
+        $result = curl_exec($handle);
+        $code = curl_getinfo($handle, CURLINFO_HTTP_CODE);
+        curl_close($handle);
+
+        if ($code == 200 && ! curl_errno($handle)) {
+            $result = json_decode($result);
+
+            if (isset($result->status) && ($result->status == 'SUCCESS' || $result->status == 'SUCCESSFUL')) {
+                return true;
+            } else {
+                $this->error = $result->error ?? 'Refund failed';
+
+                return false;
+            }
+        } else {
+            $this->error = 'Failed to connect with SSLCOMMERZ for refund';
+
+            return false;
+        }
+    }
+
+    public function getTransactionStatus($tran_id)
+    {
+        if (empty($tran_id)) {
+            $this->error = 'Transaction ID is required';
+
+            return false;
+        }
+
+        $store_id = urlencode($this->getStoreId());
+        $store_passwd = urlencode($this->getStorePassword());
+        $requested_url = ($this->config['apiDomain'].$this->config['apiUrl']['transaction_status'].'?tran_id='.$tran_id.'&store_id='.$store_id.'&store_passwd='.$store_passwd.'&v=1&format=json');
+
+        $handle = curl_init();
+        curl_setopt($handle, CURLOPT_URL, $requested_url);
+        curl_setopt($handle, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($handle, CURLOPT_SSL_VERIFYPEER, $this->config['connect_from_localhost'] ? 0 : 1);
+        curl_setopt($handle, CURLOPT_SSL_VERIFYHOST, $this->config['connect_from_localhost'] ? 0 : 2);
+
+        $result = curl_exec($handle);
+        $code = curl_getinfo($handle, CURLINFO_HTTP_CODE);
+        curl_close($handle);
+
+        if ($code == 200) {
+            return json_decode($result, true);
+        } else {
+            $this->error = 'Failed to fetch transaction status';
+
+            return false;
+        }
+    }
+
+    public function getError()
+    {
+        return $this->error;
     }
 }
